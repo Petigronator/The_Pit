@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Pit — Arena Duel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="viewport"></div>
+
+    <div id="hud" hidden>
+      <div class="scoreboard">
+        <div class="fighter you">
+          <span class="who">You</span>
+          <div class="bar" aria-hidden="true"><i id="player-health"></i></div>
+          <span id="player-health-label" class="hp">100</span>
+        </div>
+        <div class="bout">Duel</div>
+        <div class="fighter foe">
+          <span class="who">Rival</span>
+          <div class="bar" aria-hidden="true"><i id="enemy-health"></i></div>
+          <span id="enemy-health-label" class="hp">100</span>
+        </div>
+      </div>
+
+      <div id="crosshair" aria-hidden="true">
+        <span></span>
+      </div>
+
+      <div id="hit-marker" hidden>Hit</div>
+      <div id="damage-flash" hidden></div>
+
+      <p class="controls-hint">
+        Arrow keys move and turn · Space fires
+      </p>
+    </div>
+
+    <section id="overlay" class="overlay">
+      <article class="ticket">
+        <p class="venue">Municipal combat hall · evening card</p>
+        <h1>The Pit</h1>
+        <p class="lede">
+          Step into a concrete arena and face one computer rival. Turn, close
+          the gap, and land your shots before they land theirs.
+        </p>
+        <ul class="keys">
+          <li><kbd>↑</kbd> <kbd>↓</kbd> Walk forward and back</li>
+          <li><kbd>←</kbd> <kbd>→</kbd> Turn left and right</li>
+          <li><kbd>Space</kbd> Fire</li>
+        </ul>
+        <button id="start-btn" type="button">Enter the arena</button>
+        <p id="status-line" class="status" hidden></p>
+      </article>
+    </section>
+
+    <section id="result" class="overlay" hidden>
+      <article class="ticket">
+        <p class="venue">Bout over</p>
+        <h1 id="result-title">You took the pit</h1>
+        <p id="result-copy" class="lede">The rival is down.</p>
+        <button id="restart-btn" type="button">Fight again</button>
+      </article>
+    </section>
+
+    <script type="module" src="js/game.js"></script>
+  </body>
+</html>

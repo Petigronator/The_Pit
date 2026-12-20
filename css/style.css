@@ -1,0 +1,290 @@
+:root {
+  --night: #243044;
+  --concrete: #8f8a82;
+  --court: #3a6a62;
+  --sodium: #d9923b;
+  --chalk: #efe6d2;
+  --rust: #b5523a;
+  --ink: #1a1c1a;
+  --ticket: #f3ead6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--night);
+  color: var(--chalk);
+  font-family: "Source Sans 3", sans-serif;
+}
+
+#viewport,
+#viewport canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.scoreboard {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 18px;
+  align-items: center;
+  min-width: min(720px, calc(100vw - 32px));
+  padding: 10px 16px 12px;
+  background: rgba(26, 28, 26, 0.72);
+  border: 1px solid rgba(239, 230, 210, 0.22);
+  color: var(--chalk);
+}
+
+.fighter {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.fighter.foe {
+  direction: rtl;
+}
+
+.fighter.foe .who,
+.fighter.foe .hp {
+  direction: ltr;
+}
+
+.who,
+.bout,
+.hp {
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.who {
+  font-size: 1.15rem;
+}
+
+.bout {
+  color: var(--sodium);
+  font-size: 1.05rem;
+}
+
+.hp {
+  min-width: 2ch;
+  font-size: 1.2rem;
+}
+
+.bar {
+  height: 10px;
+  background: rgba(239, 230, 210, 0.16);
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--court);
+  transform-origin: left center;
+}
+
+.fighter.foe .bar i {
+  background: var(--rust);
+  transform-origin: right center;
+}
+
+#crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+}
+
+#crosshair span,
+#crosshair::before,
+#crosshair::after {
+  position: absolute;
+  background: var(--chalk);
+  content: "";
+}
+
+#crosshair span {
+  inset: 9px;
+  border-radius: 50%;
+  background: var(--sodium);
+}
+
+#crosshair::before {
+  left: 10px;
+  top: 0;
+  width: 2px;
+  height: 22px;
+}
+
+#crosshair::after {
+  top: 10px;
+  left: 0;
+  width: 22px;
+  height: 2px;
+}
+
+#crosshair.firing span {
+  transform: scale(1.6);
+}
+
+#hit-marker {
+  position: absolute;
+  top: calc(50% + 28px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 1.1rem;
+  color: var(--sodium);
+}
+
+#damage-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, transparent 40%, rgba(181, 82, 58, 0.45));
+}
+
+.controls-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 12px;
+  background: rgba(26, 28, 26, 0.62);
+  font-size: 0.95rem;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    linear-gradient(180deg, rgba(36, 48, 68, 0.28), rgba(26, 28, 26, 0.55));
+}
+
+.ticket {
+  width: min(440px, 100%);
+  padding: 28px 28px 24px;
+  background: var(--ticket);
+  color: var(--ink);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  border-top: 8px solid var(--court);
+}
+
+.venue {
+  margin: 0 0 8px;
+  color: var(--court);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+h1 {
+  margin: 0 0 12px;
+  font-family: Anton, sans-serif;
+  font-size: clamp(3.4rem, 10vw, 5rem);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+}
+
+.lede {
+  margin: 0 0 18px;
+  max-width: 36ch;
+  line-height: 1.45;
+}
+
+.keys {
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.keys li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.8rem;
+  padding: 2px 7px;
+  border: 1px solid #b7ae9c;
+  background: #fffaf0;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 1rem;
+}
+
+button {
+  appearance: none;
+  border: 0;
+  padding: 12px 18px;
+  background: var(--rust);
+  color: var(--chalk);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover,
+button:focus-visible {
+  background: #9a432f;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--sodium);
+  outline-offset: 3px;
+}
+
+.status {
+  margin: 14px 0 0;
+  color: var(--rust);
+}
+
+@media (max-width: 640px) {
+  .scoreboard {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .fighter.foe {
+    direction: ltr;
+  }
+
+  .bout {
+    display: none;
+  }
+}
