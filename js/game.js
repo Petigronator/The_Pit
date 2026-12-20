@@ -58,6 +58,7 @@ let audioCtx;
 let playing = false;
 let matchOver = false;
 let orbitAngle = 0.4;
+let enemyFlashTimer = 0;
 
 const player = {
   x: 0,
@@ -332,6 +333,8 @@ function buildEnemy() {
     part.castShadow = true;
     part.receiveShadow = true;
     part.userData.kind = "enemy";
+    part.material = part.material.clone();
+    part.material.emissive = new THREE.Color(0x000000);
     enemy.add(part);
     enemyHitboxes.push(part);
   }
@@ -376,6 +379,110 @@ function hasLineOfSight(ax, az, bx, bz) {
     }
   }
   return true;
+}
+
+function occupiesWorld(x, z, radius) {
+  if (
+    x < -ARENA + radius ||
+    x > ARENA - radius ||
+    z < -ARENA + radius ||
+    z > ARENA - radius
+  ) {
+    return true;
+  }
+  for (const pillar of pillars) {
+    if (Math.hypot(x - pillar.x, z - pillar.z) < radius + pillar.r + 0.05) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function chooseChaseHeading(fromX, fromZ, desiredYaw, preferDir) {
+  const probe = 1.4;
+  const offsets = [0, 0.4, 0.8, 1.2, 1.6, 2.1, 2.6];
+  let bestYaw = desiredYaw + preferDir * 1.3;
+  let bestScore = -Infinity;
+
+  for (const magnitude of offsets) {
+    const sides = magnitude === 0 ? [0] : [preferDir, -preferDir];
+    for (const side of sides) {
+      const yaw = desiredYaw + magnitude * side;
+      const nextX = fromX + Math.sin(yaw) * probe;
+      const nextZ = fromZ + Math.cos(yaw) * probe;
+      if (occupiesWorld(nextX, nextZ, ENEMY_RADIUS)) continue;
+      const seesPlayer = hasLineOfSight(nextX, nextZ, player.x, player.z) ? 3 : 0;
+      const score = seesPlayer - magnitude;
+      if (score > bestScore) {
+        bestScore = score;
+        bestYaw = yaw;
+      }
+    }
+  }
+
+  return bestYaw;
+}
+
+function separateFighters() {
+  let dx = player.x - rival.x;
+  let dz = player.z - rival.z;
+  let gap = Math.hypot(dx, dz);
+  const minGap = PLAYER_RADIUS + ENEMY_RADIUS;
+  if (gap >= minGap) return;
+
+  if (gap < 0.0001) {
+    dx = -Math.sin(player.yaw);
+    dz = -Math.cos(player.yaw);
+  } else {
+    dx /= gap;
+    dz /= gap;
+  }
+
+  const playerX = player.x;
+  const playerZ = player.z;
+  player.x = rival.x + dx * minGap;
+  player.z = rival.z + dz * minGap;
+  resolveCircle(player, PLAYER_RADIUS);
+
+  gap = Math.hypot(player.x - rival.x, player.z - rival.z);
+  if (gap + 0.0001 >= minGap) return;
+
+  player.x = playerX;
+  player.z = playerZ;
+  rival.x = player.x - dx * minGap;
+  rival.z = player.z - dz * minGap;
+  resolveCircle(rival, ENEMY_RADIUS);
+
+  gap = Math.hypot(player.x - rival.x, player.z - rival.z);
+  if (gap + 0.0001 >= minGap) return;
+
+  const push = (minGap - gap) / 2;
+  player.x += dx * push;
+  player.z += dz * push;
+  rival.x -= dx * push;
+  rival.z -= dz * push;
+  resolveCircle(player, PLAYER_RADIUS);
+  resolveCircle(rival, ENEMY_RADIUS);
+}
+
+function setEnemyFlash(on) {
+  if (!enemy) return;
+  enemy.traverse((child) => {
+    if (child.isMesh && child.material && child.material.emissive) {
+      if (on) {
+        child.material.emissive.setHex(0xd9923b);
+        child.material.emissiveIntensity = 0.7;
+      } else {
+        child.material.emissiveIntensity = 0;
+      }
+    }
+  });
+}
+
+function flashEnemyHit() {
+  setEnemyFlash(true);
+  window.clearTimeout(enemyFlashTimer);
+  enemyFlashTimer = window.setTimeout(() => setEnemyFlash(false), 80);
 }
 
 function beep(freq, duration, type = "square", gainValue = 0.04) {
@@ -494,22 +601,7 @@ function shootFromPlayer() {
       rival.health -= PLAYER_DAMAGE;
       showHit();
       beep(620, 0.07, "triangle", 0.04);
-      enemy.traverse((child) => {
-        if (child.isMesh) child.material = child.material.clone();
-      });
-      enemy.children.forEach((child) => {
-        if (child.material && child.material.emissive) {
-          child.material.emissive = new THREE.Color(0xd9923b);
-          child.material.emissiveIntensity = 0.7;
-        }
-      });
-      window.setTimeout(() => {
-        enemy.children.forEach((child) => {
-          if (child.material && child.material.emissive) {
-            child.material.emissiveIntensity = 0;
-          }
-        });
-      }, 80);
+      flashEnemyHit();
       if (rival.health <= 0) {
         rival.health = 0;
         setHealthUi();
@@ -599,16 +691,7 @@ function updatePlayer(dt) {
   }
 
   resolveCircle(player, PLAYER_RADIUS);
-
-  const otherDx = player.x - rival.x;
-  const otherDz = player.z - rival.z;
-  const gap = Math.hypot(otherDx, otherDz);
-  const minGap = PLAYER_RADIUS + ENEMY_RADIUS;
-  if (gap < minGap && gap > 0.0001) {
-    player.x = rival.x + (otherDx / gap) * minGap;
-    player.z = rival.z + (otherDz / gap) * minGap;
-    resolveCircle(player, PLAYER_RADIUS);
-  }
+  separateFighters();
 
   camera.position.set(
     player.x,
@@ -646,8 +729,9 @@ function updateEnemy(dt) {
   let mx = 0;
   let mz = 0;
   if (!los || dist > 11) {
-    mx = Math.sin(desiredYaw);
-    mz = Math.cos(desiredYaw);
+    const heading = chooseChaseHeading(rival.x, rival.z, desiredYaw, rival.strafeDir);
+    mx = Math.sin(heading);
+    mz = Math.cos(heading);
   } else if (dist < 6) {
     mx = -Math.sin(desiredYaw);
     mz = -Math.cos(desiredYaw);
@@ -661,6 +745,7 @@ function updateEnemy(dt) {
   rival.z += mz * speed * dt;
   rival.walk += dt * 9;
   resolveCircle(rival, ENEMY_RADIUS);
+  separateFighters();
 
   enemy.position.set(rival.x, 0, rival.z);
   enemy.rotation.y = rival.yaw;
@@ -698,6 +783,8 @@ function resetMatch() {
   rival.walk = 0;
 
   matchOver = false;
+  window.clearTimeout(enemyFlashTimer);
+  setEnemyFlash(false);
   setHealthUi();
   enemy.position.set(rival.x, 0, rival.z);
   enemy.rotation.y = rival.yaw;
